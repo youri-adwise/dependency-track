@@ -183,6 +183,11 @@ public class FindingResource extends AbstractV1ApiResource {
             @Parameter(description = "Optionally limit findings to specific sources of vulnerability intelligence")
                     @QueryParam("source")
                     Vulnerability.Source source,
+            @Parameter(
+                            description =
+                                    "Optionally limit findings to components with the specified package ecosystem (PURL type)")
+                    @QueryParam("ecosystem")
+                    final String ecosystem,
             @HeaderParam("accept") String acceptHeader,
             @Parameter(description = "Whether to include only projects with existing analysis.")
                     @QueryParam("hasAnalysis")
@@ -211,6 +216,9 @@ public class FindingResource extends AbstractV1ApiResource {
                         ? PersistenceUtil.escapeLikePattern(rawFilter)
                         : null;
                 final String sourceName = source != null ? source.name() : null;
+                final String ecosystemFilter = (ecosystem != null && !ecosystem.isBlank())
+                        ? PersistenceUtil.escapeLikePattern(ecosystem.trim())
+                        : null;
 
                 if (acceptHeader != null && acceptHeader.contains(MEDIA_TYPE_SARIF_JSON)) {
                     // SARIF responses carry no count headers, so skip all count work.
@@ -223,6 +231,7 @@ public class FindingResource extends AbstractV1ApiResource {
                                             searchText,
                                             hasAnalysis,
                                             sourceName,
+                                            ecosystemFilter,
                                             epssFrom,
                                             epssTo,
                                             isKev));
@@ -252,6 +261,7 @@ public class FindingResource extends AbstractV1ApiResource {
                                         searchText,
                                         hasAnalysis,
                                         sourceName,
+                                        ecosystemFilter,
                                         epssFrom,
                                         epssTo,
                                         isKev,

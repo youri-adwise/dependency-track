@@ -67,6 +67,7 @@ import jakarta.json.JsonArray;
 import jakarta.json.JsonObject;
 import jakarta.json.JsonValue;
 import jakarta.ws.rs.client.Entity;
+import jakarta.ws.rs.client.WebTarget;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.Response;
 
@@ -317,6 +318,94 @@ public class FindingResourceTest extends ResourceTest {
         assertThat(searchFindings.apply(componentAlpha.getUuid() + ":" + vulnBar.getUuid()))
                 .isEmpty();
         assertThat(searchFindings.apply(UUID.randomUUID().toString())).isEmpty();
+    }
+
+    @Test
+    public void getFindingsByProjectWithEcosystemTest() {
+        initializeWithPermissions(Permissions.VIEW_VULNERABILITY);
+
+        final Project project = qm.createProject("acme-app", null, "1.0", null, null, null, null, false);
+
+        final Component mavenComponent = new Component();
+        mavenComponent.setProject(project);
+        mavenComponent.setName("maven-lib");
+        mavenComponent.setPurl("pkg:maven/com.acme/maven-lib@1.0");
+        qm.createComponent(mavenComponent, false);
+
+        final Component npmComponent = new Component();
+        npmComponent.setProject(project);
+        npmComponent.setName("npm-lib");
+        npmComponent.setPurl("pkg:npm/npm-lib@1.0");
+        qm.createComponent(npmComponent, false);
+
+        final Component pypiComponent = new Component();
+        pypiComponent.setProject(project);
+        pypiComponent.setName("pypi-lib");
+        pypiComponent.setPurl("pkg:pypi/pypi-lib@1.0");
+        qm.createComponent(pypiComponent, false);
+
+        final Component noPurlComponent = new Component();
+        noPurlComponent.setProject(project);
+        noPurlComponent.setName("no-purl-lib");
+        qm.createComponent(noPurlComponent, false);
+
+        qm.addVulnerability(createVulnerability("VULN-MAVEN", Severity.HIGH), mavenComponent, "none");
+        qm.addVulnerability(createVulnerability("VULN-NPM", Severity.HIGH), npmComponent, "none");
+        qm.addVulnerability(createVulnerability("VULN-PYPI", Severity.HIGH), pypiComponent, "none");
+        qm.addVulnerability(createVulnerability("VULN-NO-PURL", Severity.HIGH), noPurlComponent, "none");
+
+        final Function<String, Response> queryByEcosystem = ecosystem -> {
+            WebTarget target = jersey.target(V1_FINDING + "/project/" + project.getUuid());
+            if (ecosystem != null) {
+                target = target.queryParam("ecosystem", ecosystem);
+            }
+            return target.request().header(X_API_KEY, apiKey).get();
+        };
+
+        final Function<String, List<String>> filterFindings = ecosystem -> {
+            final Response response = queryByEcosystem.apply(ecosystem);
+            assertThat(response.getStatus()).isEqualTo(200);
+            final List<String> vulnIds = parseJsonArray(response).stream()
+                    .map(JsonValue::asJsonObject)
+                    .map(finding -> finding.getJsonObject("vulnerability"))
+                    .map(vuln -> vuln.getString("vulnId"))
+                    .toList();
+            assertThat(response.getHeaderString(TOTAL_COUNT_HEADER)).isEqualTo(String.valueOf(vulnIds.size()));
+            return vulnIds;
+        };
+
+        assertThat(filterFindings.apply(null))
+                .containsExactlyInAnyOrder("VULN-MAVEN", "VULN-NPM", "VULN-PYPI", "VULN-NO-PURL");
+        assertThat(filterFindings.apply("   "))
+                .containsExactlyInAnyOrder("VULN-MAVEN", "VULN-NPM", "VULN-PYPI", "VULN-NO-PURL");
+        assertThat(filterFindings.apply("maven")).containsExactly("VULN-MAVEN");
+        assertThat(filterFindings.apply("MAVEN")).containsExactly("VULN-MAVEN");
+        assertThat(filterFindings.apply(" npm ")).containsExactly("VULN-NPM");
+        assertThat(filterFindings.apply("py")).isEmpty();
+        assertThat(filterFindings.apply("%")).isEmpty();
+        assertThat(filterFindings.apply("np_")).isEmpty();
+        assertThat(filterFindings.apply("golang")).isEmpty();
+
+        final Response boundedResponse = jersey.target(V1_FINDING + "/project/" + project.getUuid())
+                .queryParam("ecosystem", "maven")
+                .queryParam("totalCount", "BOUNDED")
+                .request()
+                .header(X_API_KEY, apiKey)
+                .get();
+        assertThat(boundedResponse.getStatus()).isEqualTo(200);
+        assertThat(parseJsonArray(boundedResponse)).hasSize(1);
+        assertThat(boundedResponse.getHeaderString(TOTAL_COUNT_HEADER)).isEqualTo("1");
+
+        final Response sarifResponse = jersey.target(V1_FINDING + "/project/" + project.getUuid())
+                .queryParam("ecosystem", "npm")
+                .request(FindingResource.MEDIA_TYPE_SARIF_JSON)
+                .header(X_API_KEY, apiKey)
+                .get();
+        assertThat(sarifResponse.getStatus()).isEqualTo(200);
+        final String sarifBody = sarifResponse.readEntity(String.class);
+        assertThat(sarifBody)
+                .contains("VULN-NPM")
+                .doesNotContain("VULN-MAVEN", "VULN-PYPI", "VULN-NO-PURL");
     }
 
     @Test

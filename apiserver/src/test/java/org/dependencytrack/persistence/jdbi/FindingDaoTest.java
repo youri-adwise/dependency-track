@@ -149,6 +149,7 @@ class FindingDaoTest extends PersistenceCapableTest {
                                     /* searchText */ null,
                                     /* hasAnalysis */ null,
                                     /* source */ null,
+                                    /* ecosystem */ null,
                                     /* epssFrom */ null,
                                     /* epssTo */ null,
                                     /* isKev */ null,
@@ -241,6 +242,7 @@ class FindingDaoTest extends PersistenceCapableTest {
                                     /* searchText */ null,
                                     /* hasAnalysis */ null,
                                     /* source */ null,
+                                    /* ecosystem */ null,
                                     /* epssFrom */ null,
                                     /* epssTo */ null,
                                     /* isKev */ null));

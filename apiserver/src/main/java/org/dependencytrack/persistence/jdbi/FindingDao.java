@@ -130,6 +130,7 @@ public interface FindingDao extends PaginationSupport {
             <#-- @ftlvariable name="includeInactive" type="boolean" -->
             <#-- @ftlvariable name="includeSuppressed" type="boolean" -->
             <#-- @ftlvariable name="source" type="boolean" -->
+            <#-- @ftlvariable name="ecosystem" type="boolean" -->
             <#-- @ftlvariable name="searchText" type="boolean" -->
             SELECT p."UUID" AS "projectUuid"
                  , p."NAME" AS "projectName"
@@ -247,6 +248,9 @@ public interface FindingDao extends PaginationSupport {
             <#if source>
                AND v."SOURCE" = :source
             </#if>
+            <#if ecosystem>
+               AND LOWER(c."PURL") LIKE ('pkg:' || LOWER(:ecosystem) || '/%') ESCAPE '!'
+            </#if>
             <#if !includeSuppressed>
                AND a."SUPPRESSED" IS DISTINCT FROM TRUE
             </#if>
@@ -304,6 +308,7 @@ public interface FindingDao extends PaginationSupport {
             @Nullable @Bind String searchText,
             @Bind Boolean hasAnalysis,
             @Bind String source,
+            @Nullable @Bind String ecosystem,
             @Bind BigDecimal epssFrom,
             @Bind BigDecimal epssTo,
             @Bind Boolean isKev,
@@ -328,6 +333,7 @@ public interface FindingDao extends PaginationSupport {
             <#-- @ftlvariable name="includeInactive" type="boolean" -->
             <#-- @ftlvariable name="includeSuppressed" type="boolean" -->
             <#-- @ftlvariable name="source" type="boolean" -->
+            <#-- @ftlvariable name="ecosystem" type="boolean" -->
             <#-- @ftlvariable name="searchText" type="boolean" -->
             SELECT COUNT(*)
               FROM (
@@ -361,6 +367,9 @@ public interface FindingDao extends PaginationSupport {
                  WHERE c."PROJECT_ID" = :projectId
             <#if source>
                    AND v."SOURCE" = :source
+            </#if>
+            <#if ecosystem>
+                   AND LOWER(c."PURL") LIKE ('pkg:' || LOWER(:ecosystem) || '/%') ESCAPE '!'
             </#if>
             <#if !includeSuppressed>
                    AND a."SUPPRESSED" IS DISTINCT FROM TRUE
@@ -399,6 +408,7 @@ public interface FindingDao extends PaginationSupport {
             @Nullable @Bind String searchText,
             @Bind Boolean hasAnalysis,
             @Bind String source,
+            @Nullable @Bind String ecosystem,
             @Bind BigDecimal epssFrom,
             @Bind BigDecimal epssTo,
             @Bind Boolean isKev,
@@ -412,6 +422,7 @@ public interface FindingDao extends PaginationSupport {
                 /* searchText */ null,
                 /* hasAnalysis */ null,
                 /* source */ null,
+                /* ecosystem */ null,
                 /* epssFrom */ null,
                 /* epssTo */ null,
                 /* isKev */ null);
@@ -463,6 +474,7 @@ public interface FindingDao extends PaginationSupport {
             @Nullable String searchText,
             Boolean hasAnalysis,
             String source,
+            @Nullable String ecosystem,
             BigDecimal epssFrom,
             BigDecimal epssTo,
             Boolean isKev) {
@@ -473,6 +485,7 @@ public interface FindingDao extends PaginationSupport {
                 searchText,
                 hasAnalysis,
                 source,
+                ecosystem,
                 epssFrom,
                 epssTo,
                 isKev,
@@ -490,6 +503,7 @@ public interface FindingDao extends PaginationSupport {
             @Nullable String searchText,
             Boolean hasAnalysis,
             String source,
+            @Nullable String ecosystem,
             BigDecimal epssFrom,
             BigDecimal epssTo,
             Boolean isKev,
@@ -502,6 +516,7 @@ public interface FindingDao extends PaginationSupport {
                     searchText,
                     hasAnalysis,
                     source,
+                    ecosystem,
                     epssFrom,
                     epssTo,
                     isKev,
@@ -514,6 +529,7 @@ public interface FindingDao extends PaginationSupport {
                     searchText,
                     hasAnalysis,
                     source,
+                    ecosystem,
                     epssFrom,
                     epssTo,
                     isKev,
